@@ -45,7 +45,10 @@ def get_candidate(candidate_id: int, db: Session = Depends(get_db)):
     "/{candidate_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Eliminar un candidato",
-    responses={404: {"description": "El candidato no existe"}},
+    responses={
+        404: {"description": "El candidato no existe"},
+        409: {"description": "El candidato tiene votos y no se puede eliminar"},
+    },
 )
 def delete_candidate(candidate_id: int, db: Session = Depends(get_db)) -> Response:
     candidate_service.delete_candidate(db, candidate_id)

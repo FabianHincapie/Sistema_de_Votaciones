@@ -121,3 +121,52 @@ def test_votos_simultaneos_del_mismo_votante_solo_cuenta_uno(client: TestClient)
 
     assert sorted(codigos) == [201, 409, 409, 409, 409]
     assert client.get(f"/candidates/{candidato['id']}").json()["votes"] == 1
+
+
+def test_eliminar_votante_que_ya_voto_da_409(client: TestClient) -> None:
+    votante = crear_votante(client)
+    candidato = crear_candidato(client)
+    client.post("/votes", json={"voter_id": votante["id"], "candidate_id": candidato["id"]})
+
+    response = client.delete(f"/voters/{votante['id']}")
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": f"Voter {votante['id']} has already voted and cannot be deleted"
+    }
+    assert client.get(f"/voters/{votante['id']}").status_code == 200
+    assert client.get("/votes/statistics").json()["total_votes"] == 1
+
+
+def test_eliminar_candidato_con_votos_da_409(client: TestClient) -> None:
+    votante = crear_votante(client)
+    candidato = crear_candidato(client)
+    client.post("/votes", json={"voter_id": votante["id"], "candidate_id": candidato["id"]})
+
+    response = client.delete(f"/candidates/{candidato['id']}")
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": f"Candidate {candidato['id']} has votes and cannot be deleted"
+    }
+    assert client.get(f"/candidates/{candidato['id']}").json()["votes"] == 1
+
+
+def test_se_puede_eliminar_votante_sin_voto_y_candidato_sin_votos(client: TestClient) -> None:
+    votante = crear_votante(client)
+    candidato = crear_candidato(client)
+    assert client.delete(f"/voters/{votante['id']}").status_code == 204
+    assert client.delete(f"/candidates/{candidato['id']}").status_code == 204
+
+
+def test_borrar_el_votante_que_voto_no_deja_datos_huerfanos(client: TestClient) -> None:
+    """Tras el 409, el voto, el contador y la marca has_voted siguen intactos."""
+    votante = crear_votante(client)
+    candidato = crear_candidato(client)
+    client.post("/votes", json={"voter_id": votante["id"], "candidate_id": candidato["id"]})
+    client.delete(f"/voters/{votante['id']}")
+    client.delete(f"/candidates/{candidato['id']}")
+
+    assert len(client.get("/votes").json()) == 1
+    assert client.get(f"/voters/{votante['id']}").json()["has_voted"] is True
+    assert client.get(f"/candidates/{candidato['id']}").json()["votes"] == 1

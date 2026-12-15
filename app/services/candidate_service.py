@@ -49,6 +49,14 @@ def list_candidates(db: Session, page: int, size: int) -> Page[CandidateRead]:
 
 
 def delete_candidate(db: Session, candidate_id: int) -> None:
+    """Elimina un candidato. Si tiene votos no se borra: dejaría las estadísticas inconsistentes."""
     candidate = get_candidate(db, candidate_id)
-    candidate_repository.delete(db, candidate)
-    db.commit()
+    if candidate.votes > 0:
+        raise ConflictError(f"Candidate {candidate_id} has votes and cannot be deleted")
+    try:
+        candidate_repository.delete(db, candidate)
+        db.commit()
+    except IntegrityError:
+        # Recibió un voto justo ahora, entre la comprobación y el borrado: la FK lo impide.
+        db.rollback()
+        raise ConflictError(f"Candidate {candidate_id} has votes and cannot be deleted") from None

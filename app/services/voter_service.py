@@ -43,6 +43,14 @@ def list_voters(db: Session, page: int, size: int) -> Page[VoterRead]:
 
 
 def delete_voter(db: Session, voter_id: int) -> None:
+    """Elimina un votante. Si ya votó no se borra: dejaría las estadísticas inconsistentes."""
     voter = get_voter(db, voter_id)
-    voter_repository.delete(db, voter)
-    db.commit()
+    if voter.has_voted:
+        raise ConflictError(f"Voter {voter_id} has already voted and cannot be deleted")
+    try:
+        voter_repository.delete(db, voter)
+        db.commit()
+    except IntegrityError:
+        # Votó justo ahora, entre la comprobación y el borrado: la FK de `votes` lo impide.
+        db.rollback()
+        raise ConflictError(f"Voter {voter_id} has already voted and cannot be deleted") from None

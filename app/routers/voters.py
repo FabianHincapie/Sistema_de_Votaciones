@@ -45,7 +45,10 @@ def get_voter(voter_id: int, db: Session = Depends(get_db)):
     "/{voter_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Eliminar un votante",
-    responses={404: {"description": "El votante no existe"}},
+    responses={
+        404: {"description": "El votante no existe"},
+        409: {"description": "El votante ya votó y no se puede eliminar"},
+    },
 )
 def delete_voter(voter_id: int, db: Session = Depends(get_db)) -> Response:
     voter_service.delete_voter(db, voter_id)

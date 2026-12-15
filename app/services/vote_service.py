@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.vote import Vote
 from app.repositories import candidate_repository, vote_repository, voter_repository
+from app.schemas.statistics import CandidateStatistics, Statistics
 from app.schemas.vote import VoteCreate
 
 
@@ -39,6 +40,28 @@ def cast_vote(db: Session, data: VoteCreate) -> Vote:
         db.rollback()
         raise
     return vote
+
+
+def get_statistics(db: Session) -> Statistics:
+    """Calcula las estadísticas desde la tabla `votes`, no desde los contadores desnormalizados."""
+    total_votes = vote_repository.count(db)
+    candidates = [
+        CandidateStatistics(
+            candidate_id=candidate.id,
+            name=candidate.name,
+            party=candidate.party,
+            votes=votes,
+            # Sin votos no se divide: todos en 0.0.
+            percentage=round(votes / total_votes * 100, 2) if total_votes else 0.0,
+        )
+        for candidate, votes in vote_repository.count_by_candidate(db)
+    ]
+    return Statistics(
+        total_votes=total_votes,
+        total_voters=voter_repository.count(db),
+        voters_who_voted=vote_repository.count_distinct_voters(db),
+        candidates=candidates,
+    )
 
 
 def list_votes(db: Session) -> list[Vote]:

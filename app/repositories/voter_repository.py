@@ -26,6 +26,10 @@ def list_page(db: Session, offset: int, limit: int) -> tuple[list[Voter], int]:
     return list(items), total
 
 
+def count(db: Session) -> int:
+    return db.scalar(select(func.count()).select_from(Voter)) or 0
+
+
 def add(db: Session, voter: Voter) -> Voter:
     db.add(voter)
     db.flush()

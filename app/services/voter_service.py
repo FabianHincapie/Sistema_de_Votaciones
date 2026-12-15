@@ -5,18 +5,19 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.voter import Voter
-from app.repositories import candidate_repository, voter_repository
+from app.repositories import voter_repository
 from app.schemas.page import Page
 from app.schemas.voter import VoterCreate, VoterRead
-from app.services.identity import normalize_email
+from app.services import identity
 
 
 def create_voter(db: Session, data: VoterCreate) -> Voter:
     """Registra un votante: email único y distinto al de cualquier candidato."""
-    email = normalize_email(data.email)
+    # El esquema ya normaliza el email (minúsculas, sin espacios).
+    email = data.email
     if voter_repository.get_by_email(db, email):
         raise ConflictError("Ya existe un votante con ese email")
-    if candidate_repository.get_by_email(db, email):
+    if identity.email_belongs_to_candidate(db, email):
         raise ConflictError("Un candidato no puede registrarse como votante")
     try:
         voter = voter_repository.add(db, Voter(name=data.name, email=email))

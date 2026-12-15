@@ -5,9 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.candidate import Candidate
-from app.repositories import candidate_repository, voter_repository
+from app.repositories import candidate_repository
 from app.schemas.candidate import CandidateCreate, CandidateRead
 from app.schemas.page import Page
+from app.services import identity
 
 
 def create_candidate(db: Session, data: CandidateCreate) -> Candidate:
@@ -20,7 +21,7 @@ def create_candidate(db: Session, data: CandidateCreate) -> Candidate:
     if email:
         if candidate_repository.get_by_email(db, email):
             raise ConflictError("Ya existe un candidato con ese email")
-        if voter_repository.get_by_email(db, email):
+        if identity.email_belongs_to_voter(db, email):
             raise ConflictError("Un votante no puede registrarse como candidato")
     try:
         candidate = candidate_repository.add(

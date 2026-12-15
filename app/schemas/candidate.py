@@ -2,9 +2,9 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.services.identity import normalize_email
+from app.schemas.common import NormalizedEmail, PersonName
 
 
 class CandidateCreate(BaseModel):
@@ -17,24 +17,14 @@ class CandidateCreate(BaseModel):
         },
     )
 
-    name: Annotated[str, Field(min_length=1, max_length=100)]
+    name: PersonName
     party: Annotated[str | None, Field(max_length=100)] = None
-    email: EmailStr | None = None
+    email: NormalizedEmail | None = None
 
     @field_validator("party", mode="after")
     @classmethod
     def _party_vacio_es_nulo(cls, value: str | None) -> str | None:
         return value or None
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def _limpiar_email(cls, value: object) -> object:
-        return value.strip() if isinstance(value, str) else value
-
-    @field_validator("email", mode="after")
-    @classmethod
-    def _email_en_minusculas(cls, value: str | None) -> str | None:
-        return normalize_email(value) if value else None
 
 
 class CandidateRead(BaseModel):

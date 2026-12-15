@@ -320,7 +320,7 @@ www-authenticate: Bearer
 
 ## Capturas de las estadísticas
 
-![Estadísticas de la votación](docs/screenshots/statistics.png)
+![Estadísticas de la votación](docs/screenshots/statistics.png, docs/screenshots/Captura1.png,docs/screenshots/estadistica2.png )
 
  `docs/screenshots/statistics.png`.
 

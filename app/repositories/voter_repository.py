@@ -10,6 +10,11 @@ def get(db: Session, voter_id: int) -> Voter | None:
     return db.get(Voter, voter_id)
 
 
+def get_for_update(db: Session, voter_id: int) -> Voter | None:
+    """Obtiene el votante bloqueando su fila (`FOR UPDATE`) hasta que termine la transacción."""
+    return db.scalar(select(Voter).where(Voter.id == voter_id).with_for_update())
+
+
 def get_by_email(db: Session, email: str) -> Voter | None:
     return db.scalar(select(Voter).where(Voter.email == email))
 

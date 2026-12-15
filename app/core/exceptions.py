@@ -32,7 +32,16 @@ async def conflict_handler(request: Request, exc: ConflictError) -> JSONResponse
     return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={"detail": exc.detail})
 
 
+async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Error inesperado: mensaje genérico al cliente; la traza queda solo en el log del servidor."""
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Error interno del servidor"},
+    )
+
+
 def register_exception_handlers(app: FastAPI) -> None:
-    """Registra los manejadores de excepciones de dominio en la app."""
+    """Registra los manejadores de excepciones de dominio y el de errores inesperados."""
     app.add_exception_handler(NotFoundError, not_found_handler)  # type: ignore[arg-type]
     app.add_exception_handler(ConflictError, conflict_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(Exception, unhandled_error_handler)

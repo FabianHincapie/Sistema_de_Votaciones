@@ -4,24 +4,25 @@ version = "0.1.0"
 description = "API RESTful para un sistema de votaciones: votantes, candidatos, votos y estadísticas."
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.115,<1.0",
-    "uvicorn[standard]>=0.32",
-    "sqlalchemy>=2.0,<2.1",
-    "alembic>=1.14",
-    "psycopg[binary]>=3.2",
-    "pydantic>=2.9",
-    "pydantic-settings>=2.6",
-    "email-validator>=2.2",
-    "pyjwt>=2.10",
-    "bcrypt>=4.2",
-    "python-multipart>=0.0.18",
+    "fastapi~=0.168.1",
+    "uvicorn[standard]~=0.57.0",
+    "sqlalchemy~=2.0.59",
+    "alembic~=1.20",
+    "psycopg[binary]~=3.3",
+    "pydantic~=2.14",
+    "pydantic-settings~=2.16",
+    "email-validator~=2.4",
+    "pyjwt~=2.15",
+    "bcrypt~=5.1",
+    "python-multipart~=0.0.34",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.3",
-    "httpx>=0.28",
-    "ruff>=0.8",
+    "pytest~=9.2",
+    "httpx2~=2.18",
+    "ruff~=0.17.7",
+    "pip-audit~=2.10",
 ]
 
 [build-system]

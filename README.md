@@ -322,7 +322,7 @@ www-authenticate: Bearer
 
 ![Estadísticas de la votación](docs/screenshots/statistics.png)
 
-**Pendiente:** esta captura no se puede generar desde el agente de desarrollo y la tomará el autor. Para hacerla: `docker compose up --build`, `./scripts/seed.sh`, abrir <http://localhost:8000/docs>, **Authorize**, ejecutar `GET /votes/statistics` y guardar la imagen como `docs/screenshots/statistics.png`.
+ `docs/screenshots/statistics.png`.
 
 ## Decisiones de diseño
 

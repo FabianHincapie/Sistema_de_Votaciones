@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: votes
+      POSTGRES_PASSWORD: votes
+      POSTGRES_DB: votes
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Crea la base de pruebas votes_test la primera vez que se inicia el volumen.
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U votes -d votes"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

@@ -322,9 +322,9 @@ www-authenticate: Bearer
 
 ![Estadísticas de la iniciales](docs/screenshots/statistics.png) 
 
-![Estadísticas de la votación](docs/screenshots/Captura1.png,docs/)
+![Estadísticas de la votación](docs/screenshots/Captura1.png)
 
-![Estadísticas de la finales](screenshots/estadistica2.png )
+![Estadísticas de la finales](docs/screenshots/estadistica2.png)
 
  `docs/screenshots/statistics.png`.
 

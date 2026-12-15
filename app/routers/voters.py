@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.routers.dependencies import PaginationParams
 from app.schemas.page import Page
 from app.schemas.voter import VoterCreate, VoterRead
 from app.services import voter_service
@@ -24,11 +25,15 @@ def create_voter(data: VoterCreate, db: Session = Depends(get_db)):
 
 @router.get("", response_model=Page[VoterRead], summary="Listar votantes")
 def list_voters(
-    page: int = Query(1, ge=1, description="Número de página"),
-    size: int = Query(20, ge=1, le=100, description="Elementos por página"),
+    pagination: PaginationParams = Depends(),
+    name: str | None = Query(None, description="Nombre que contiene el texto (sin mayúsculas)"),
+    email: str | None = Query(None, description="Email exacto"),
+    has_voted: bool | None = Query(None, description="Filtra por si ya votó"),
     db: Session = Depends(get_db),
 ):
-    return voter_service.list_voters(db, page, size)
+    return voter_service.list_voters(
+        db, pagination.page, pagination.size, name=name, email=email, has_voted=has_voted
+    )
 
 
 @router.get(

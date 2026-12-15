@@ -14,11 +14,26 @@ def get_by_email(db: Session, email: str) -> Candidate | None:
     return db.scalar(select(Candidate).where(Candidate.email == email))
 
 
-def list_page(db: Session, offset: int, limit: int) -> tuple[list[Candidate], int]:
-    """Devuelve (candidatos de la página ordenados por id, total de candidatos)."""
-    total = db.scalar(select(func.count()).select_from(Candidate)) or 0
-    items = db.scalars(select(Candidate).order_by(Candidate.id).offset(offset).limit(limit)).all()
-    return list(items), total
+def list_page(
+    db: Session,
+    offset: int,
+    limit: int,
+    name: str | None = None,
+    party: str | None = None,
+) -> tuple[list[Candidate], int]:
+    """Devuelve (candidatos de la página ordenados por id, total que cumple los filtros).
+
+    `name` y `party` buscan por contenido sin distinguir mayúsculas.
+    """
+    conditions = []
+    if name:
+        conditions.append(Candidate.name.icontains(name, autoescape=True))
+    if party:
+        conditions.append(Candidate.party.icontains(party, autoescape=True))
+
+    total = db.scalar(select(func.count()).select_from(Candidate).where(*conditions)) or 0
+    query = select(Candidate).where(*conditions).order_by(Candidate.id).offset(offset).limit(limit)
+    return list(db.scalars(query).all()), total
 
 
 def add(db: Session, candidate: Candidate) -> Candidate:

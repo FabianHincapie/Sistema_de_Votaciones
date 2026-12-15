@@ -42,8 +42,21 @@ def get_candidate(db: Session, candidate_id: int) -> Candidate:
     return candidate
 
 
-def list_candidates(db: Session, page: int, size: int) -> Page[CandidateRead]:
-    candidates, total = candidate_repository.list_page(db, offset=(page - 1) * size, limit=size)
+def list_candidates(
+    db: Session,
+    page: int,
+    size: int,
+    name: str | None = None,
+    party: str | None = None,
+) -> Page[CandidateRead]:
+    """Lista candidatos paginados, con filtros opcionales por nombre y partido."""
+    candidates, total = candidate_repository.list_page(
+        db,
+        offset=(page - 1) * size,
+        limit=size,
+        name=name.strip() if name else None,
+        party=party.strip() if party else None,
+    )
     items = [CandidateRead.model_validate(c) for c in candidates]
     return Page[CandidateRead].create(items, total, page, size)
 

@@ -36,8 +36,23 @@ def get_voter(db: Session, voter_id: int) -> Voter:
     return voter
 
 
-def list_voters(db: Session, page: int, size: int) -> Page[VoterRead]:
-    voters, total = voter_repository.list_page(db, offset=(page - 1) * size, limit=size)
+def list_voters(
+    db: Session,
+    page: int,
+    size: int,
+    name: str | None = None,
+    email: str | None = None,
+    has_voted: bool | None = None,
+) -> Page[VoterRead]:
+    """Lista votantes paginados. Los filtros de texto se limpian igual que al guardar."""
+    voters, total = voter_repository.list_page(
+        db,
+        offset=(page - 1) * size,
+        limit=size,
+        name=name.strip() if name else None,
+        email=email.strip().lower() if email else None,
+        has_voted=has_voted,
+    )
     items = [VoterRead.model_validate(v) for v in voters]
     return Page[VoterRead].create(items, total, page, size)
 

@@ -131,3 +131,41 @@ def test_campos_demasiado_largos_dan_422(client: TestClient) -> None:
 def test_tipos_invalidos_dan_422(client: TestClient) -> None:
     response = client.post("/candidates", json={"name": 123, "party": ["x"], "email": 5})
     assert response.status_code == 422
+
+
+def test_paginacion_de_candidatos(client: TestClient) -> None:
+    for i in range(5):
+        crear_candidato(client, name=f"Candidato {i}", email=f"c{i}@example.com")
+
+    pagina_2 = client.get("/candidates", params={"page": 2, "size": 2}).json()
+
+    metadatos = {k: pagina_2[k] for k in ("total", "page", "size", "pages")}
+    assert metadatos == {"total": 5, "page": 2, "size": 2, "pages": 3}
+    assert [c["id"] for c in pagina_2["items"]] == [3, 4]
+
+
+def test_paginacion_invalida_de_candidatos_da_422(client: TestClient) -> None:
+    for params in ({"page": 0}, {"size": 0}, {"size": 101}):
+        assert client.get("/candidates", params=params).status_code == 422
+
+
+def test_filtro_de_candidatos_por_nombre_y_partido(client: TestClient) -> None:
+    crear_candidato(client, name="Ana Ruiz", party="Partido Verde", email="a@example.com")
+    crear_candidato(client, name="Luis Ruiz", party="Partido Azul", email="l@example.com")
+    crear_candidato(client, name="Marta Solo", party=None, email="m@example.com")
+
+    por_nombre = client.get("/candidates", params={"name": "RUIZ"}).json()
+    por_partido = client.get("/candidates", params={"party": "verde"}).json()
+    combinado = client.get("/candidates", params={"name": "ruiz", "party": "azul"}).json()
+
+    assert [c["name"] for c in por_nombre["items"]] == ["Ana Ruiz", "Luis Ruiz"]
+    assert [c["name"] for c in por_partido["items"]] == ["Ana Ruiz"]
+    assert [c["name"] for c in combinado["items"]] == ["Luis Ruiz"]
+    assert (por_nombre["total"], por_partido["total"], combinado["total"]) == (2, 1, 1)
+
+
+def test_filtro_de_candidatos_sin_resultados(client: TestClient) -> None:
+    crear_candidato(client, name="Ana")
+    body = client.get("/candidates", params={"party": "inexistente"}).json()
+    assert body["items"] == []
+    assert body["total"] == 0

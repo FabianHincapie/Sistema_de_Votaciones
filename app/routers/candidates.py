@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.routers.dependencies import PaginationParams
 from app.schemas.candidate import CandidateCreate, CandidateRead
 from app.schemas.page import Page
 from app.services import candidate_service
@@ -24,11 +25,14 @@ def create_candidate(data: CandidateCreate, db: Session = Depends(get_db)):
 
 @router.get("", response_model=Page[CandidateRead], summary="Listar candidatos")
 def list_candidates(
-    page: int = Query(1, ge=1, description="Número de página"),
-    size: int = Query(20, ge=1, le=100, description="Elementos por página"),
+    pagination: PaginationParams = Depends(),
+    name: str | None = Query(None, description="Nombre que contiene el texto (sin mayúsculas)"),
+    party: str | None = Query(None, description="Partido que contiene el texto (sin mayúsculas)"),
     db: Session = Depends(get_db),
 ):
-    return candidate_service.list_candidates(db, page, size)
+    return candidate_service.list_candidates(
+        db, pagination.page, pagination.size, name=name, party=party
+    )
 
 
 @router.get(

@@ -2,6 +2,8 @@
 
 from fastapi import FastAPI
 
+from app.core.exceptions import register_exception_handlers
+
 app = FastAPI(
     title="Sistema de Votaciones",
     description=(
@@ -10,6 +12,8 @@ app = FastAPI(
     ),
     version="0.1.0",
 )
+
+register_exception_handlers(app)
 
 
 @app.get("/health", summary="Estado de la API", tags=["health"])

@@ -1,0 +1,47 @@
+"""Reglas de negocio de los votantes."""
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import ConflictError, NotFoundError
+from app.models.voter import Voter
+from app.repositories import candidate_repository, voter_repository
+from app.schemas.page import Page
+from app.schemas.voter import VoterCreate, VoterRead
+from app.services.identity import normalize_email
+
+
+def create_voter(db: Session, data: VoterCreate) -> Voter:
+    """Registra un votante: email único y distinto al de cualquier candidato."""
+    email = normalize_email(data.email)
+    if voter_repository.get_by_email(db, email):
+        raise ConflictError("Ya existe un votante con ese email")
+    if candidate_repository.get_by_email(db, email):
+        raise ConflictError("Un candidato no puede registrarse como votante")
+    try:
+        voter = voter_repository.add(db, Voter(name=data.name, email=email))
+        db.commit()
+    except IntegrityError:
+        # Carrera entre dos peticiones con el mismo email: gana la restricción UNIQUE.
+        db.rollback()
+        raise ConflictError("Ya existe un votante con ese email") from None
+    return voter
+
+
+def get_voter(db: Session, voter_id: int) -> Voter:
+    voter = voter_repository.get(db, voter_id)
+    if voter is None:
+        raise NotFoundError(f"Voter {voter_id} not found")
+    return voter
+
+
+def list_voters(db: Session, page: int, size: int) -> Page[VoterRead]:
+    voters, total = voter_repository.list_page(db, offset=(page - 1) * size, limit=size)
+    items = [VoterRead.model_validate(v) for v in voters]
+    return Page[VoterRead].create(items, total, page, size)
+
+
+def delete_voter(db: Session, voter_id: int) -> None:
+    voter = get_voter(db, voter_id)
+    voter_repository.delete(db, voter)
+    db.commit()

@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from app.core.exceptions import register_exception_handlers
+from app.routers import voters
 
 app = FastAPI(
     title="Sistema de Votaciones",
@@ -14,6 +15,7 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+app.include_router(voters.router)
 
 
 @app.get("/health", summary="Estado de la API", tags=["health"])

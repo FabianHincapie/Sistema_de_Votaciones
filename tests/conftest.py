@@ -1,4 +1,4 @@
-"""Fixtures compartidas: BD PostgreSQL de pruebas, sesión y cliente HTTP."""
+"""Fixtures compartidas: BD PostgreSQL de pruebas, sesión y clientes HTTP."""
 
 from collections.abc import Generator
 
@@ -12,6 +12,15 @@ from app import models  # noqa: F401  (registra los modelos en Base.metadata)
 from app.core.config import settings
 from app.core.database import Base, get_db
 from app.main import app
+
+TEST_USERNAME = "tester"
+TEST_PASSWORD = "clave-de-pruebas-123"
+
+
+@pytest.fixture(autouse=True)
+def bcrypt_rapido(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Baja el costo de bcrypt en las pruebas; en producción se usa BCRYPT_ROUNDS (12)."""
+    monkeypatch.setattr(settings, "bcrypt_rounds", 4)
 
 
 @pytest.fixture(scope="session")
@@ -43,8 +52,8 @@ def db(test_engine: Engine) -> Generator[Session, None, None]:
 
 
 @pytest.fixture
-def client(test_engine: Engine) -> Generator[TestClient, None, None]:
-    """Cliente HTTP con `get_db` apuntando a la BD de pruebas."""
+def usar_bd_de_pruebas(test_engine: Engine) -> Generator[None, None, None]:
+    """Hace que la app use la BD de pruebas (sobrescribe la dependencia `get_db`)."""
     factory = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
 
     def override_get_db() -> Generator[Session, None, None]:
@@ -52,5 +61,25 @@ def client(test_engine: Engine) -> Generator[TestClient, None, None]:
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
-    yield TestClient(app)
+    yield
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(usar_bd_de_pruebas: None) -> TestClient:
+    """Cliente SIN token: solo para probar los 401 y los endpoints públicos."""
+    return TestClient(app)
+
+
+@pytest.fixture
+def auth_client(usar_bd_de_pruebas: None) -> TestClient:
+    """Cliente con la cabecera `Authorization`: registra un usuario y pide su token."""
+    cliente = TestClient(app)
+    registro = cliente.post(
+        "/auth/register", json={"username": TEST_USERNAME, "password": TEST_PASSWORD}
+    )
+    assert registro.status_code == 201, registro.text
+    login = cliente.post("/auth/token", data={"username": TEST_USERNAME, "password": TEST_PASSWORD})
+    assert login.status_code == 200, login.text
+    cliente.headers["Authorization"] = f"Bearer {login.json()['access_token']}"
+    return cliente
